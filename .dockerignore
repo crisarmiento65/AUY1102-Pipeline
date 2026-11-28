@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+.git
+.github
+*.tar
+*.log
+npm-debug.log*
+.husky
+.vscode

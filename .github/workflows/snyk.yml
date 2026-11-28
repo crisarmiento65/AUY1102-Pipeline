@@ -2,9 +2,9 @@ name: Snyk Security Scan
 
 on:
   push:
-    branches: [master, main]
+    branches: [main, develop]
   pull_request:
-    branches: [master, main]
+    branches: [main]
 
 jobs:
   snyk:
