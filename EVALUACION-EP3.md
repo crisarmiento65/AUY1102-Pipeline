@@ -4,7 +4,7 @@
 **Integrantes:** Cristóbal Sarmiento — Rodrigo Córdova
 **Docente:** Valentina Muñoz
 **Repositorio (público):** https://github.com/crisarmiento65/AUY1102-Pipeline
-**Imagen Docker Hub:** `<tu-usuario-dockerhub>/auy1102-pipeline`
+**Imagen Docker Hub:** `crisarmiento65/auy1102-pipeline`
 
 ---
 
