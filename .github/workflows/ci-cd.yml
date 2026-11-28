@@ -68,6 +68,8 @@ jobs:
           # El gate bloquea el deploy ante críticos introducidos por la app.
           ignore-base: true
           exit-code: true
+          # No intentar comentar en el PR (requiere permiso extra y no es necesario)
+          write-comment: false
           dockerhub-user: ${{ secrets.DOCKERHUB_USERNAME }}
           dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
 
