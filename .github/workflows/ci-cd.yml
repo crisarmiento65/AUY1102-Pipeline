@@ -1,0 +1,106 @@
+name: CI/CD - Build, Test, Scan & Publish (Docker)
+
+# EP3 - Parte 1: pipeline de CI/CD con Docker + GitHub Actions.
+# Disparadores exigidos por la evaluación:
+#   - en cada push a develop
+#   - en cada pull request a main
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [main]
+
+env:
+  # El nombre de la imagen se arma con tu usuario de Docker Hub (secreto del repo).
+  IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/auy1102-pipeline
+
+jobs:
+  # ===========================================================================
+  # JOB 1: construir la imagen, correr las pruebas DENTRO del contenedor y
+  #        escanear vulnerabilidades. Es el "gate": si algo crítico falla,
+  #        el job falla y el despliegue (JOB 2) no se ejecuta.
+  # ===========================================================================
+  build-test-scan:
+    name: Build image, unit tests in container & Docker Scout
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # --- GATE 1: pruebas unitarias dentro del contenedor (stage "test") ---
+      # Si un test falla, la build de esta etapa falla y el pipeline se detiene.
+      - name: Build & run unit tests inside the container
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: test
+          load: true
+          tags: auy1102-pipeline:test
+
+      # --- Construir la imagen de producción (local, sin publicar aún) ---
+      - name: Build production image (local)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: production
+          load: true
+          tags: auy1102-pipeline:${{ github.sha }}
+
+      # Login a Docker Hub para que Docker Scout pueda autenticarse
+      - name: Log in to Docker Hub (para Docker Scout)
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # --- GATE 2: Docker Scout. Interrumpe el pipeline si hay CVE CRÍTICOS ---
+      - name: Docker Scout - CVE scan (blocks deploy on CRITICAL)
+        uses: docker/scout-action@v1
+        with:
+          command: cves
+          image: auy1102-pipeline:${{ github.sha }}
+          only-severities: critical
+          # Ignora los CVE heredados de la imagen base (SO Alpine, npm): se gestionan
+          # vía actualización de la imagen base, no desde el código de la aplicación.
+          # El gate bloquea el deploy ante críticos introducidos por la app.
+          ignore-base: true
+          exit-code: true
+          # No intentar comentar en el PR (requiere permiso extra y no es necesario)
+          write-comment: false
+          dockerhub-user: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  # ===========================================================================
+  # JOB 2: publicar en Docker Hub SOLO si el JOB 1 pasó (tests + scan OK)
+  #        y SOLO en eventos push (no en pull_request).
+  # ===========================================================================
+  publish:
+    name: Publish to Docker Hub (only if tests & scan passed)
+    needs: build-test-scan
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build & push production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: production
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
