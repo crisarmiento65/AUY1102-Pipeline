@@ -10,4 +10,8 @@ function fetchData() {
         .catch(error => console.error('Error:', error));
 }
 
-fetchData();
+// Ejecutar solo cuando se corre la app directamente (no al importarla en los tests),
+// para evitar llamadas asíncronas colgadas que hacen fallar a jest de forma intermitente.
+if (require.main === module) {
+    fetchData();
+}

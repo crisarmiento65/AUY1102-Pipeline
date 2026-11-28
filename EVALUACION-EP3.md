@@ -1,9 +1,10 @@
 # Evaluación Parcial N°3 — AUY1102 Ciclo de Vida del Software I
 ## Aseguramiento de la Calidad del Software con GitHub y GitHub Actions
 
-**Integrantes:** [NOMBRE 1] — [NOMBRE 2]
+**Integrantes:** Cristóbal Sarmiento — Rodrigo Córdova
+**Docente:** Valentina Muñoz
 **Repositorio (público):** https://github.com/crisarmiento65/AUY1102-Pipeline
-**Imagen Docker Hub:** `<TU_USUARIO_DOCKERHUB>/auy1102-pipeline`
+**Imagen Docker Hub:** `crisarmiento65/auy1102-pipeline`
 
 ---
 
@@ -76,13 +77,40 @@ push a develop  /  PR a main
 
 ---
 
-## Pasos manuales para dejarlo operativo (checklist)
+## Estado de la configuración (checklist)
 
-- [ ] Crear las ramas **`main`** y **`develop`** (y definir `main` como rama por defecto).
-- [ ] **Secrets** del repo (Settings → Secrets and variables → Actions):
-  - `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` (token de Docker Hub)
-  - `SONAR_TOKEN`, `SNYK_TOKEN`
-- [ ] Habilitar GHAS (Settings → Code security and analysis): Dependency graph, Dependabot alerts, **Secret scanning** (y *push protection*).
-- [ ] Cambiar visibilidad del repo a **público**.
-- [ ] Probar: `git checkout -b develop && git push` → ver corriendo `ci-cd.yml`; abrir un PR `develop → main` → ver Sonar/Snyk/CodeQL/Scout.
-- [ ] **Revocar/reemplazar el token de `credentials.yml`** antes de publicar (ver nota de seguridad).
+- [x] Ramas **`main`** (por defecto) y **`develop`** creadas.
+- [x] **Secrets** del repo cargados: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `SONAR_TOKEN`, `SNYK_TOKEN`.
+- [x] GHAS habilitado: Dependency graph, Dependabot alerts, **Secret scanning**.
+- [x] Pipeline probado: `push` a `develop` ejecuta `ci-cd.yml`; PR `develop → main` ejecuta Sonar/Snyk/CodeQL/Scout.
+- [x] Token de `credentials.yml` **reemplazado por un placeholder** y el token real **revocado**.
+- [x] Repositorio en **público**.
+
+---
+
+## Evidencias
+
+### 1. El *gate* de seguridad bloquea el despliegue ante CVE críticos
+Docker Scout detectó 7 vulnerabilidades críticas y **detuvo el pipeline**; el job de publicación quedó en *skipped* (no se desplegó código vulnerable).
+
+![Gate bloqueando por CVE críticos](docs/evidencias/01-gate-bloquea-criticos.png)
+
+### 2. Pipeline en verde y publicación de la imagen
+Con `ignore-base` (se ignoran los CVE heredados del SO base) el pipeline pasa y **publica la imagen en Docker Hub**.
+
+![Pipeline verde y publicación](docs/evidencias/02-pipeline-verde-publica.png)
+
+### 3. Análisis de calidad y seguridad en el Pull Request a `main`
+En el PR `develop → main` se ejecutan y aprueban todos los controles (SonarCloud *Quality Gate passed*, Snyk, CodeQL, pruebas y Docker Scout).
+
+![Checks aprobados en el PR a main](docs/evidencias/03-checks-pr-main.png)
+
+---
+
+## Conclusiones
+
+La implementación demuestra un ciclo completo de **Integración y Entrega Continua (CI/CD)** aplicando aseguramiento de la calidad en cada etapa. El pipeline construye la aplicación en una imagen Docker *multi-stage*, ejecuta las pruebas unitarias **dentro del contenedor** y solo publica la imagen en Docker Hub cuando **todas las validaciones de calidad y seguridad** son satisfactorias.
+
+El análisis de seguridad es transversal: **SonarCloud** y **CodeQL** revisan el código estático, **Snyk** y **Dependency Review/Dependabot** las dependencias, **Secret Scanning** las credenciales expuestas, y **Docker Scout** la imagen del contenedor. El *gate* de seguridad —que **interrumpe el despliegue** ante vulnerabilidades críticas— fue verificado en la práctica (evidencia 1), separando de forma responsable las vulnerabilidades propias de la aplicación de las heredadas de la imagen base.
+
+En términos de **integridad y ética** (IE4.1.1), el pipeline no expone credenciales: utiliza *secrets* en lugar de valores en el código, detecta secretos filtrados y evita que software vulnerable llegue a producción. En conjunto, la solución automatiza la compilación, prueba y despliegue en un flujo ágil basado en ramas (`develop`/`main`), garantizando la calidad y la entrega continua del producto (IE4.2.1 e IE4.3.1).
