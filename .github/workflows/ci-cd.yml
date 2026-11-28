@@ -63,6 +63,10 @@ jobs:
           command: cves
           image: auy1102-pipeline:${{ github.sha }}
           only-severities: critical
+          # Ignora los CVE heredados de la imagen base (SO Alpine, npm): se gestionan
+          # vía actualización de la imagen base, no desde el código de la aplicación.
+          # El gate bloquea el deploy ante críticos introducidos por la app.
+          ignore-base: true
           exit-code: true
           dockerhub-user: ${{ secrets.DOCKERHUB_USERNAME }}
           dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
