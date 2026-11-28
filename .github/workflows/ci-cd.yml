@@ -49,17 +49,23 @@ jobs:
           load: true
           tags: auy1102-pipeline:${{ github.sha }}
 
+      # Login a Docker Hub para que Docker Scout pueda autenticarse
+      - name: Log in to Docker Hub (para Docker Scout)
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       # --- GATE 2: Docker Scout. Interrumpe el pipeline si hay CVE CRÍTICOS ---
       - name: Docker Scout - CVE scan (blocks deploy on CRITICAL)
         uses: docker/scout-action@v1
         with:
           command: cves
           image: auy1102-pipeline:${{ github.sha }}
-          only-severity: critical
+          only-severities: critical
           exit-code: true
-        env:
-          DOCKER_SCOUT_HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKER_SCOUT_HUB_PASSWORD: ${{ secrets.DOCKERHUB_TOKEN }}
+          dockerhub-user: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-password: ${{ secrets.DOCKERHUB_TOKEN }}
 
   # ===========================================================================
   # JOB 2: publicar en Docker Hub SOLO si el JOB 1 pasó (tests + scan OK)
