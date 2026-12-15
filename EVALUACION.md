@@ -17,7 +17,7 @@
 Se realizo un fork del repositorio original proporcionado por el docente:
 
 - **Repositorio original:** `https://github.com/Fundacion-Instituto-Profesional-Duoc-UC/AUY1102-Pipeline`
-- **Fork creado en:** `https://github.com/[TU_USUARIO]/AUY1102-Pipeline`
+- **Fork creado en:** `https://github.com/crisarmiento65/AUY1102-Pipeline`
 
 Pasos realizados:
 
@@ -27,7 +27,7 @@ Pasos realizados:
 4. Clonamos el repositorio localmente con:
 
 ```bash
-git clone https://github.com/[TU_USUARIO]/AUY1102-Pipeline.git
+git clone https://github.com/crisarmiento65/AUY1102-Pipeline.git
 cd AUY1102-Pipeline
 ```
 
